@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartas Contra a Humanidade BR</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f2eb;
+    --accent: #e8d44d;
+    --red: #c0392b;
+    --card-white: #f5f2eb;
+    --card-black: #0a0a0a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE TEXTURE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000; opacity: 0.4;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ── SETUP SCREEN ── */
+  #screen-setup {
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    position: relative;
+  }
+
+  .setup-bg {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 40px,
+      rgba(255,255,255,0.015) 40px,
+      rgba(255,255,255,0.015) 41px
+    );
+  }
+
+  .setup-inner {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    z-index: 1;
+  }
+
+  .logo-block {
+    margin-bottom: 3rem;
+  }
+  .logo-main {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 10vw, 80px);
+    line-height: 0.9;
+    color: var(--white);
+    letter-spacing: 2px;
+  }
+  .logo-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .section-title {
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: rgba(245,242,235,0.4);
+    margin-bottom: 12px;
+  }
+
+  .add-player-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .add-player-row input {
+    flex: 1;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .add-player-row input:focus { border-color: var(--accent); }
+  .add-player-row input::placeholder { color: rgba(255,255,255,0.25); }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-accent {
+    background: var(--accent);
+    color: var(--black);
+    padding: 12px 20px;
+    font-weight: 700;
+  }
+  .btn-accent:hover { background: #f0dc50; transform: translateY(-1px); }
+  .btn-accent:active { transform: translateY(0); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--white);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 10px 18px;
+  }
+  .btn-ghost:hover { border-color: rgba(255,255,255,0.5); }
+  .btn-white {
+    background: var(--white);
+    color: var(--black);
+    padding: 16px 32px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .btn-white:hover { background: #fff; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  .btn-white:active { transform: translateY(0); }
+  .btn-white:disabled { opacity: 0.3; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .players-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 36px;
+    margin-bottom: 32px;
+  }
+  .player-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 6px 14px;
+    font-size: 12px;
+    animation: chipIn 0.2s ease;
+  }
+  @keyframes chipIn {
+    from { opacity: 0; transform: scale(0.8); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .chip-remove {
+    background: none; border: none;
+    color: rgba(255,255,255,0.35);
+    cursor: pointer; font-size: 14px; padding: 0;
+    line-height: 1;
+    transition: color 0.15s;
+  }
+  .chip-remove:hover { color: var(--red); }
+
+  .start-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .hint-text {
+    font-size: 11px;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 1px;
+  }
+
+  /* ── GAME SCREEN ── */
+  #screen-game {
+    flex-direction: column;
+  }
+
+  .game-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .game-logo { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--accent); }
+  .round-tag {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 4px 10px;
+  }
+  .czar-tag {
+    font-size: 11px;
+    background: rgba(232,212,77,0.12);
+    border: 1px solid rgba(232,212,77,0.3);
+    color: var(--accent);
+    padding: 4px 12px;
+    letter-spacing: 1px;
+  }
+
+  .scores-strip {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .score-pill {
+    font-size: 11px;
+    padding: 4px 12px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.6);
+    transition: all 0.3s;
+  }
+  .score-pill.is-czar {
+    background: rgba(232,212,77,0.08);
+    border-color: rgba(232,212,77,0.25);
+    color: var(--accent);
+  }
+  .score-pill .pts { font-weight: 700; color: var(--white); margin-left: 6px; }
+
+  .game-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  /* Left panel */
+  .panel-left {
+    border-right: 1px solid rgba(255,255,255,0.08);
+    padding: 32px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  /* Black card */
+  .black-card {
+    background: var(--card-black);
+    border: 2px solid rgba(255,255,255,0.15);
+    padding: 28px 24px;
+    position: relative;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: border-color 0.3s;
+  }
+  .black-card:hover { border-color: rgba(255,255,255,0.3); }
+  .black-card-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--white);
+    flex: 1;
+  }
+  .blank-slot {
+    display: inline-block;
+    border-bottom: 3px solid var(--white);
+    min-width: 120px;
+    margin: 0 2px;
+    vertical-align: bottom;
+  }
+  .black-card-footer {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.25);
+    margin-top: 20px;
+  }
+
+  /* Phase indicator */
+  .phase-block {
+    border-left: 3px solid var(--accent);
+    padding-left: 16px;
+  }
+  .phase-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .phase-desc {
+    font-size: 11px;
+    color: rgba(255,255,255,0.45);
+    line-height: 1.5;
+    letter-spacing: 0.5px;
+  }
+
+  /* Player turn nav */
+  .player-nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .player-nav-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.5);
+    cursor: default;
+    letter-spacing: 1px;
+  }
+  .player-nav-btn.active {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.3);
+    color: var(--white);
+  }
+  .player-nav-btn.done {
+    background: rgba(232,212,77,0.08);
+    border-color: rgba(232,212,77,0.2);
+    color: rgba(232,212,77,0.6);
+  }
+  .player-nav-btn.is-czar {
+    background: rgba(192,57,43,0.1);
+    border-color: rgba(192,57,43,0.3);
+    color: rgba(192,57,43,0.8);
+    cursor: default;
+  }
+
+  /* Right panel */
+  .panel-right {
+    padding: 32px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+  }
+
+  .panel-label {
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: rgba(255,242,235,0.3);
+    margin-bottom: 14px;
+  }
+
+  .hand-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+
+  .white-card {
+    background: var(--card-white);
+    color: var(--black);
+    border: 2px solid transparent;
+    padding: 16px 14px;
+    min-height: 120px;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.15s;
+    position: relative;
+    user-select: none;
+  }
+  .white-card:hover {
+    transform: translateY(-4px) rotate(-0.5deg);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    border-color: var(--black);
+  }
+  .white-card.selected {
+    border-color: var(--black);
+    background: #fff;
+    transform: translateY(-6px) rotate(-1deg);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+  }
+  .white-card.selected::after {
+    content: '✓';
+    position: absolute;
+    top: -8px; right: -8px;
+    width: 22px; height: 22px;
+    background: var(--black);
+    color: var(--accent);
+    font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+  }
+  .white-card.used {
+    opacity: 0.25;
+    pointer-events: none;
+  }
+  .white-card-label {
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: 2px;
+    color: rgba(0,0,0,0.3);
+    text-transform: uppercase;
+    margin-top: 10px;
+  }
+
+  .submit-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .submit-status {
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 1px;
+  }
+
+  /* ── CZAR PHASE ── */
+  .czar-panel { display: none; flex-direction: column; gap: 20px; }
+  .czar-panel.active { display: flex; }
+
+  .anon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 12px;
+  }
+  .anon-card {
+    background: var(--card-white);
+    color: var(--black);
+    padding: 20px 16px;
+    min-height: 130px;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  .anon-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    border-color: rgba(0,0,0,0.3);
+  }
+  .anon-card.chosen {
+    border-color: var(--accent) !important;
+    background: #fffde7;
+    transform: translateY(-6px);
+    box-shadow: 0 16px 40px rgba(232,212,77,0.3);
+  }
+  .anon-num {
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    color: rgba(0,0,0,0.25); font-weight: 400; margin-top: 10px;
+  }
+
+  /* ── WINNER TOAST ── */
+  .winner-toast {
+    display: none;
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    background: var(--black);
+    border: 2px solid var(--accent);
+    padding: 40px 60px;
+    text-align: center;
+    z-index: 2000;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0.7);
+    animation: toastIn 0.3s ease forwards;
+  }
+  .winner-toast.active { display: block; }
+  @keyframes toastIn {
+    to { transform: translate(-50%, -50%) scale(1); }
+  }
+  .toast-emoji { font-size: 48px; margin-bottom: 16px; }
+  .toast-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .toast-sub {
+    font-size: 12px;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .toast-card {
+    background: var(--white);
+    color: var(--black);
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    margin: 16px auto;
+    max-width: 300px;
+    line-height: 1.4;
+  }
+  .toast-btn { margin-top: 16px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    .game-body { grid-template-columns: 1fr; }
+    .panel-left { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); padding: 20px 16px; }
+    .panel-right { padding: 20px 16px; }
+    .game-topbar { padding: 12px 16px; }
+    #screen-setup { padding: 1.5rem 1rem; }
+    .winner-toast { padding: 28px 24px; width: 90%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ SETUP SCREEN ═══════════════════════════════ -->
+<div class="screen active" id="screen-setup">
+  <div class="setup-bg"></div>
+  <div class="setup-inner">
+    <div class="logo-block">
+      <div class="logo-main">CARTAS<br>CONTRA A<br>HUMANIDADE</div>
+      <div class="logo-sub">— edição brasileira —</div>
+    </div>
+
+    <div class="section-title">jogadores</div>
+    <div class="add-player-row">
+      <input type="text" id="player-input" placeholder="nome do jogador" maxlength="20"
+             onkeydown="if(event.key==='Enter')addPlayer()" />
+      <button class="btn btn-accent" onclick="addPlayer()">+ Add</button>
+    </div>
+
+    <div class="players-chips" id="players-chips"></div>
+
+    <div class="start-row">
+      <button class="btn btn-white" id="btn-start" onclick="startGame()" disabled>
+        Iniciar Jogo
+      </button>
+      <span class="hint-text" id="hint-text">adicione pelo menos 3 jogadores</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ GAME SCREEN ═══════════════════════════════ -->
+<div class="screen" id="screen-game">
+
+  <div class="game-topbar">
+    <div class="topbar-left">
+      <div class="game-logo">CCH BR</div>
+      <div class="round-tag" id="round-tag">RODADA 1</div>
+      <div class="czar-tag" id="czar-tag">CZAR: —</div>
+    </div>
+    <div class="scores-strip" id="scores-strip"></div>
+  </div>
+
+  <div class="game-body">
+
+    <!-- LEFT PANEL -->
+    <div class="panel-left">
+
+      <div class="black-card">
+        <div class="black-card-text" id="black-card-text"></div>
+        <div class="black-card-footer">Cartas Contra a Humanidade BR</div>
+      </div>
+
+      <div class="phase-block">
+        <div class="phase-name" id="phase-name">JOGADORES</div>
+        <div class="phase-desc" id="phase-desc"></div>
+      </div>
+
+      <div>
+        <div class="panel-label">status dos jogadores</div>
+        <div class="player-nav" id="player-nav"></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL: playing phase -->
+    <div class="panel-right" id="panel-playing">
+      <div>
+        <div class="panel-label" id="hand-label">sua mão — escolha uma carta</div>
+        <div class="hand-grid" id="hand-grid"></div>
+      </div>
+      <div class="submit-row">
+        <button class="btn btn-white" id="btn-submit" onclick="submitCard()" disabled>Jogar Carta</button>
+        <span class="submit-status" id="submit-status"></span>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: czar phase -->
+    <div class="panel-right czar-panel" id="panel-czar">
+      <div class="panel-label">cartas jogadas — escolha a vencedora</div>
+      <div class="anon-grid" id="anon-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ WINNER TOAST ═══════════════════════════════ -->
+<div class="winner-toast" id="winner-toast">
+  <div class="toast-emoji">🏆</div>
+  <div class="toast-title" id="toast-title">VENCEDOR!</div>
+  <div class="toast-sub" id="toast-sub"></div>
+  <div class="toast-card" id="toast-card"></div>
+  <button class="btn btn-white toast-btn" onclick="nextRound()">Próxima rodada →</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════
+const BLACK_CARDS = [
+  "__________ de cu é rola!",
+  "Dica: quando seu(ua) parceiro(a) pedir sexo oral, ao invés disso surpreenda-o com __________.",
+  "__________ é um caminho sem volta que leva a __________.",
+  "Agora um poema: Rosas são vermelhas, violetas são azuis. _______, _______.",
+  "_______ + _______ = __________.",
+  "__________ merece um high five. Toca aqui!",
+  "Os EUA enviaram __________ de pára-quedas para as crianças do Afeganistão.",
+  "A Xuxa trocou _______ por _______.",
+  "Em seu último discurso, o quê a Dilma disse?",
+  "Dizem as más línguas que o prato preferido do Trump é _______ recheado com _______.",
+  "No próximo Tropa de Elite, Capitão Nascimento descobre que milicianos estavam usando _______ para _______.",
+  "Num mundo devastado por ________, nosso único consolo é _______.",
+  "Quando eu tava viajando nas drogas, eu vi _______ se transformando em _______.",
+  "_______. Véi, na boa...",
+  "As mina pira no(a) __________!",
+  "Eu bebo para esquecer ________.",
+  "_______? Tô dentro!",
+  "O quê o Lula gosta mais que pinga?",
+  "A Medicina Alternativa começou a explorar os poderes curativos de __________.",
+  "Para atrair mais gente, o MAM inaugurou uma exposição interativa sobre __________.",
+  "O quê vou deixar de fazer durante a Quaresma?",
+  "Gente velha tem cheiro de quê?",
+  "Quando for bilionário, mandarei fazer uma estátua de 72 metros em homenagem a __________.",
+  "Cientistas comprovaram que ratos de laboratório ficam mais inteligentes depois de serem expostos a ____________.",
+  "O quê ajuda o Obama a relaxar depois do trampo?",
+  "_______. RÁ! Pegadinha do Mallandro!",
+  "________: o novo musical da Broadway.",
+  "Antropólogos descobriram recentemente uma tribo que cultua __________.",
+  "_______: testado pelas crianças, aprovado pelas mães.",
+  "O quê é tiro-e-queda pra se conseguir sexo?",
+  "Não sei quanto à 3ª Guerra Mundial, mas a 4ª será disputada com __________.",
+  "O quê tem de sobra no Paraíso?",
+  "O quê deixou minha pele pegajosa?",
+  "Qual brinquedo me faria voltar a comprar Kinder Ovo?",
+  "Qual será o próximo brinde do McLanche Feliz?",
+  "Que som é esse?",
+  "O quê minha avó acharia perturbador, mas estranhamente interessante?",
+  "O mais novo reality show da Record apresenta 10 subcelebridades morando com _______.",
+  "Mas antes de matá-lo, Mr. Bond, eu devo te mostrar isso: ___________.",
+  "O quê me causa gases incontroláveis?",
+  "Eles disseram que somos loucos. Disseram que não podíamos colocar ________ dentro de _______. Eles estavam enganados.",
+  "Passo 1: ________. Passo 2: ________. Passo 3: LUCRO!",
+  "Qual frase eu gostaria de ler no biscoito da sorte?",
+  "O quê eu não gostaria de achar no meio da feijoada?",
+  "_______. É uma cilada, Bino!",
+  "A seguir, na ESPN+, o Campeonato Mundial de _______.",
+  "O quê meus pais estão escondendo de mim?",
+  "Quando eu for Presidente do Brasil, vou criar o Ministério de ______________.",
+  "_______: gostoso até a última gota!",
+  "__________: quanto mais velho, melhor.",
+  "__________ sempre deixa a festa mais animada.",
+  "Tenho 99 problemas, mas _______ não é um deles.",
+  "Dr. Drauzio Varela, estou tendo problemas com _______ e gostaria de um conselho seu.",
+  "A excursão da escola foi um fiasco porque _______.",
+  "_______. O Novo best-seller de Paulo Coelho.",
+  "_______. Breve, nos cinemas.",
+  "Se pudesse voltar no tempo, o quê eu levaria ao passado para convencê-los de que sou poderoso?",
+  "O quê o MEC deve dar aos alunos de escolas públicas para estimulá-los?",
+  "Quais foram as últimas palavras de Michael Jackson?",
+  "A vida dos índios melhorou depois que os portugueses lhes ensinaram _______.",
+  "No próximo Natal, Papai Noel vai dar ______ para as crianças que não se comportaram.",
+  "Qual o lado bom das guerras?",
+  "Introduzindo: Futebol Extremo! É igual o futebol normal, mas com _______!",
+  "Qual é a coisa mais gay do mundo?",
+  "Esta é a mais nova dupla de heróis de sucesso: _______ & _______!",
+  "E para meu próximo truque, vou tirar _______ de dentro de _______.",
+  "Eu gostaria que _______ fosse a causa da minha morte.",
+  "A solidez do meu relacionamento se baseia em bastante _______________.",
+  "O quê Dwayne 'The Rock' Johnson come no jantar?",
+  "_______. Impossível se satisfazer com um só!",
+  "A dieta do momento é o shake de _______ da Bela Gil.",
+  "Se eu fosse um super-herói, qual seria meu poder secreto?",
+  "Sou viciado em _______.",
+  "_______? Já existe um app pra isso.",
+  "Fui ao Paraguai e comprei _______ porque lembrei de você.",
+  "Professora, não consegui terminar meu dever de casa porque _______.",
+  "J.K. Rowling vai lançar seu próximo livro: Harry Potter e _______ de fogo.",
+  "Qual é o prazer mais obscuro do Batman?",
+  "COI proíbe o consumo de _______, pois comprovou que proporcionava uma vantagem desleal aos atletas.",
+  "Num futuro pós-apocalíptico, onde o dinheiro será apenas uma lembrança distante, _______ será nossa moeda.",
+  "Qual é o melhor amigo da mulher?",
+  "O quê causou o término do meu último relacionamento?",
+  "E o Oscar de melhor _______ vai para _______?",
+  "Como perdi a virgindade?",
+  "Durante o sexo, eu gosto de imaginar _______.",
+  "No próximo filme de M. Night Shyamalan, Bruce Willis descobre que _______ na verdade era _______.",
+  "Laura Miller, meu 'amigo' queria saber se tem problema usar _______ na hora H.",
+  "O quê tira meu sono?",
+  "É lamentável que os jovens de hoje estejam envolvidos com _______.",
+  "Qual é o cúmulo da porquice?",
+];
+
+const WHITE_CARDS = [
+  "Dinâmica de grupo","Flexão de boca","Estraga-prazeres","Piercing genital",
+  "Um filhote de crocodilo mordendo a cabeça do seu pênis","Minha vida sexual","Boquete no carro",
+  "Arnold Schwarzenegger","Bromance","A abolição da escravatura","Estereótipo","Camisinha furada",
+  "Freud explica","Complexo de Édipo","Não fede nem cheira","Polegares opositores",
+  "Stephen Hawking atendendo clientes no tele-sexo","Meu status de relacionamento",
+  "Beber Nova-Schin quente","A Legião dos Super-Heróis HUE BR","Prepúcio removido na circuncisão",
+  "Chapinha de pentelho","Lavagem (comida de porco)","Ter uma ereção em público",
+  "Calcinhas comestíveis usadas","Clareamento anal","Expelir pedra dos rins","Putas",
+  "Biscoito Passatempo","Zoofilia","Necrofilia","Menstruação","Cagando e andando. Eternamente.",
+  "Keanu Reeves","Carisma","Doping nas Paraolimpíadas","Fetiche de hentai com tentáculos",
+  "Minha coleção de Playboy's","Estupidez inconcebível","Os escravos de Jó",
+  "Acordar nu no drive-thru do Burger King","Disfunção erétil","Repassar o presente do amigo invisível",
+  "Auto-canibalismo","Egocêntrico","Limpeza étnica","Esperar até o casamento",
+  "A mão que balança o berço","Ajoelhou, então vai ter que rezar","Ouvido de tuberculoso",
+  "Períneo","O coração inocente de uma criança","Ficar com os faróis acesos",
+  "Cantar e dançar sem motivo","Terroristas","Joga no Google","Tomar uma atitude","Lepra",
+  "O mascote da cracolândia","Uma preguiça viciada em cocaína",
+  "A carreira de jogador de beisebol do Michael Jordan",
+  "Lançamento de bebê","Arremesso de anão","Sofrimento e desespero","Uma vida de tristeza",
+  "Aceitar presentes de estranhos","A cura gay","Um tapinha não dói","Uma era de servidão",
+  "Walter 'Heisenberg' White","Metanfetamina","O Rei Leônidas","Alexandre, o Grande",
+  "Flertar com o perigo","O Papa","Os evangélicos","A Ku Klux Klan","Cientologia",
+  "Comparar o tamanho do pênis","Fotos de seios","Design inteligente","Limpar a bunda",
+  "Usar a Força","Garantido e Caprichoso","Turbante","Gente pobre","Liberdade, ainda que tardia",
+  "Uma freira fogosa","Furtar sepulturas","O Código da Piroca","Catapultas","Defenestrar",
+  "Fungos","Pedófilos","Hemorroidas","Câncer de mamilo","AIDS",
+  "Um judeu usando cabelo afro","Cavalgar rumo ao pôr do sol","Pôneis malditos",
+  "Willian Bonner","Uma reviravolta de cair o queixo","Uma festa surpresa","Fogo-amigo","Briga de galo",
+  "Fazer um cafuné","Cerveja choca","Oxiúros","Coceira no toba","Ejaculação precoce",
+  "A erva do Bob Marley","Apertar um baseado","Dormir de conchinha",
+  "Uma pistola d'água carregada com urina de gato","Meus demônios internos","Uma diarreia brutal",
+  "Morrer de disenteria","Cheiro de Naftalina","Cheiro de gente velha","Pintura com os dedos",
+  "40 Tons de Rosa","A placenta","Amizade colorida","Combustão humana espontânea",
+  "Lamber a comida pra 'marcar território'","Golden Shower (chuva dourada)","Fetiche escatológico",
+  "Testemunha de Jeová","Deus","Um mímico sofrendo ataque cardíaco",
+  "O Pac-Man tendo um orgasmo frenético","Esperma de baleia","Imaginar seus avós transando",
+  "Uma masturbação meia-boca","Não segurar a risada quando falarem sobre o Peru",
+  "Mendigos","Dar uns amassos","Praticar incesto",
+  "Que nem sua mãe","Free Willy","Sapinho","Herpes genital","Fazer uma lobotomia",
+  "Sexo entre tartarugas","Usar um decote chamativo","Células-tronco","Tomar Gardenal",
+  "Tomar Ritalina","Uma estória mela-calcinha","Soltar um peido e acabar se cagando",
+  "Esperar um arroto e acabar vomitando","Justamente o que você esperava","Darth Vader",
+  "Mandar um tuíte","Hulk","Homem-Aranha","Tom Cruise","Humor negro","Arrancar o couro cabeludo",
+  "Pré-adolescentes","Flanelinhas","Tomar Danoninho","Dar uma dedada","Sertanejo universitário",
+  "Forró com duplo sentido","Música Gospel do Capeta","Funk educativo","Malandramente",
+  "Lei Maria-da-Penha","Sacolé (suquinho; dim-dim)","Violência policial","Esconder dinheiro na cueca",
+  "Fazer suruba","Masturbação feminina","Bater punheta","Implantes de silicone assimétricos",
+  "Dançar axé","Fantasmas","A puberdade","Sem-vergonhice","Os Oompa-Loompas","Lactação",
+  "A Paz Mundial","Virado no Jiraya","RoboCop","O jeitinho brasileiro","Justin Bieber",
+  "Molhar as calças de nervosismo","Fazer a coisa certa","Amostra grátis",
+  "A mulher da previsão do tempo","Beijo no cangote","Churrasco na laje",
+  "Cristiano Ronaldo","Messi","Neymar","Nicolas Cage","Barney (How I Met Your Mother)","Jô Soares",
+  "Sherlock Holmes","Charlie Sheen","Os Vingadores","Homem de Ferro","Harry Potter","Emma Watson",
+  "Leonardo DiCaprio","Wilson (O Náufrago)","Tom Hanks","Will Smith","Angelina Jolie",
+  "Johnny Depp","Brad Pitt","O Projeto Tamar","Fazer comédia Stand-Up",
+  "Um jumento com flatulências","Na fila do banco","Um qualira","A Agenda Gay",
+  "O Retirante Nordestino","Coroinhas","Pilotos kamikazes","Ouvi no rádio","Petralhas","Tucanos",
+  "Doce vingança","Ser rico","Whiskas","O Vingador (Caverna do Dragão)","O Esqueleto (He-Man)",
+  "O fruto proibido","TPM","Tensão sexual","Pato Purific. Confie no bico do pato!","Paquerar idosos",
+  "Teu rabo","Minha bunda","Vídeo da Ana Maria Braga chorando embaixo da mesa","Mão-boba",
+  "Criança Esperança","Universidade pública","Meu corpo, minhas regras","Os nazistas",
+  "Os dinossauros","Os judeus","Poluição sonora","Capitão Nascimento levando baculejo",
+  "Tirar água do joelho","Chamar o SAMU","Depender do SUS","A equipe chinesa de ginástica artística",
+  "Recadinhos passivo-agressivos no trabalho","Uma tatuagem escondida","Roubar doce de criança",
+  "Fingir afogamento","Café da manhã balanceado","Uma boa cheirada","Aves que não voam",
+  "Ciências","Aí dentro!","Uma ereção que dura mais de 4 horas","Reclamar no PROCON",
+  "Atendente de Telemarketing","Gandhi","Gravidez na adolescência","A Bíblia Sagrada",
+  "Crianças de coleiras","Um livro de auto-ajuda","Auto-piedade","Beber, cair e levantar",
+  "Um abraço dos Ursinhos Carinhosos","Alcoolismo","Corrimento genital","Sebo","Pizza de abacaxi",
+  "Rodízio de carnes por R$ 9,90","Faustão","Pastel de vento","Pão com ovo","Farofa","Misto quente",
+  "Pênis quebrado","Torção de testículo","Exibição para fins de acasalamento",
+  "Um vídeo erótico homossexual de jiu-jitsu","Vazou na net","Hadouken","Cólera do Dragão",
+  "Leptospirose","Tétano","Jogador de LOL (League of Legends)","Gordice","Obesidade","Corno",
+  "Cobiçar a mulher do próximo","Pokemon GO","Counter-Strike","Bela, recatada e do lar",
+  "Os braços da Michelle Obama","Aborto","Seleção natural","Síndrome de Down","Um autista",
+  "Engenharia","Agricultura","BATMAN!","Um terrível acidente causado por depilação a laser",
+  "Nem a pau, Roberval!","O milagre do nascimento","Mandando ver","Ah, muleque!",
+  "Classe média sofre","Vergonha alheia","O sangue de Cristo","Desodorante Old Spice",
+  "Uma viagem para Pelotas","Dever da esposa","Coisa de mulher","Homofobia","Racismo",
+  "Os privilégios do homem branco heterossexual","Machismo","Passar o rodo","O apocalipse",
+  "A inevitável morte do universo","Aquecimento Global","Meleca no nariz","Catarro",
+  "Dividir produtos de higiene pessoal","Compartilhar agulhas",
+  "Assistir Nickelodeon sob efeito de drogas","Fingir que se importa",
+  "Assistir Cartoon Network pelado(a)","Pôr um ovo","Injeções hormonais","FHC",
+  "Michel Temer","José Sarney","Nudez artística","Sistema de cotas","Cotas raciais","Cintilante",
+  "Trauma de infância","Dívida astronômica","Fuzilamento","Um remédio para aumentar o tesão",
+  "Dorgas, manolo!","Um festival de linguiças","Probleminhas mentais","Consultores",
+  "Jóias e bijuterias","Uma autêntica comida mineira","Um paradoxo do tempo-espaço","72 virgens",
+  "Estrelas pornô","Metamorfos","Mandar nudes","Cagar para o Terceiro Mundo",
+  "Uma bactéria carnívora","A fome","Um momento de silêncio","Macumba","Uma maldição cigana",
+  "Regina Casé fazendo pole dance","Cheiro de bunda de macaco suado",
+  "Perder o filtro e falar tudo que pensa","Perda dos Direitos Reprodutivos"
+];
+
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+let players = [];
+let round = 1;
+let czarIdx = 0;
+let blackDeck = [];
+let whiteDeck = [];
+let hands = {};
+let submitted = {};
+let submittedOrder = [];
+let selectedCardIdx = null;
+let currentPlayerIdx = 0;
+let czarPhase = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ═══════════════════════════════════════════════
+//  SETUP
+// ═══════════════════════════════════════════════
+function addPlayer() {
+  const inp = document.getElementById('player-input');
+  const name = inp.value.trim();
+  if (!name || players.find(p => p.name === name) || players.length >= 10) { inp.value = ''; return; }
+  players.push({ name, score: 0 });
+  inp.value = '';
+  renderChips();
+  updateStartBtn();
+}
+
+function removePlayer(name) {
+  players = players.filter(p => p.name !== name);
+  renderChips();
+  updateStartBtn();
+}
+
+function renderChips() {
+  const el = document.getElementById('players-chips');
+  el.innerHTML = players.map(p =>
+    `<div class="player-chip">
+      ${p.name}
+      <button class="chip-remove" onclick="removePlayer('${p.name.replace(/'/g,"\\'")}')">×</button>
+    </div>`
+  ).join('');
+}
+
+function updateStartBtn() {
+  const btn = document.getElementById('btn-start');
+  const hint = document.getElementById('hint-text');
+  btn.disabled = players.length < 3;
+  hint.textContent = players.length < 3
+    ? `adicione pelo menos ${3 - players.length} jogador(es) mais`
+    : `${players.length} jogadores prontos!`;
+}
+
+// ═══════════════════════════════════════════════
+//  GAME START
+// ═══════════════════════════════════════════════
+function startGame() {
+  blackDeck = shuffle(BLACK_CARDS);
+  whiteDeck = shuffle(WHITE_CARDS);
+  players.forEach(p => { hands[p.name] = []; });
+  dealAll();
+  document.getElementById('screen-setup').classList.remove('active');
+  document.getElementById('screen-game').classList.add('active');
+  beginRound();
+}
+
+function dealAll() {
+  players.forEach(p => {
+    while (hands[p.name].length < 7) {
+      if (!whiteDeck.length) whiteDeck = shuffle(WHITE_CARDS);
+      hands[p.name].push(whiteDeck.pop());
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  ROUND
+// ═══════════════════════════════════════════════
+function beginRound() {
+  submitted = {};
+  submittedOrder = [];
+  selectedCardIdx = null;
+  czarPhase = false;
+
+  if (!blackDeck.length) blackDeck = shuffle(BLACK_CARDS);
+  const black = blackDeck.pop();
+
+  const czar = players[czarIdx % players.length];
+
+  // topbar
+  document.getElementById('round-tag').textContent = `RODADA ${round}`;
+  document.getElementById('czar-tag').textContent = `CZAR: ${czar.name.toUpperCase()}`;
+
+  // black card
+  const formatted = black.replace(/_{2,}/g, '<span class="blank-slot">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
+  document.getElementById('black-card-text').innerHTML = formatted;
+
+  // show playing panel, hide czar panel
+  document.getElementById('panel-playing').style.display = 'flex';
+  document.getElementById('panel-czar').classList.remove('active');
+
+  // first non-czar player
+  currentPlayerIdx = (czarIdx + 1) % players.length;
+  renderScores();
+  renderPhase();
+  renderPlayerNav();
+  renderHand();
+}
+
+function renderScores() {
+  const czar = players[czarIdx % players.length];
+  document.getElementById('scores-strip').innerHTML = players.map(p =>
+    `<div class="score-pill ${p.name === czar.name ? 'is-czar' : ''}">
+      ${p.name} <span class="pts">${p.score}</span>
+    </div>`
+  ).join('');
+}
+
+function renderPhase() {
+  const czar = players[czarIdx % players.length];
+  const current = players[currentPlayerIdx % players.length];
+  const nonCzar = players.filter((_, i) => i !== czarIdx % players.length);
+  const done = Object.keys(submitted).length;
+
+  document.getElementById('phase-name').textContent = czarPhase ? 'CZAR DECIDE' : 'JOGADORES';
+  document.getElementById('phase-desc').textContent = czarPhase
+    ? `${czar.name}, escolha a carta mais engraçada no painel ao lado.`
+    : `Vez de ${current.name} jogar. (${done}/${nonCzar.length} cartas enviadas)`;
+}
+
+function renderPlayerNav() {
+  const czar = players[czarIdx % players.length];
+  const current = players[currentPlayerIdx % players.length];
+  document.getElementById('player-nav').innerHTML = players.map(p => {
+    let cls = '';
+    if (p.name === czar.name) cls = 'is-czar';
+    else if (submitted[p.name]) cls = 'done';
+    else if (!czarPhase && p.name === current.name) cls = 'active';
+    return `<div class="player-nav-btn ${cls}">${p.name}${p.name === czar.name ? ' ★' : (submitted[p.name] ? ' ✓' : '')}</div>`;
+  }).join('');
+}
+
+function renderHand() {
+  const current = players[currentPlayerIdx % players.length];
+  const hand = hands[current.name] || [];
+  const alreadyDone = !!submitted[current.name];
+
+  document.getElementById('hand-label').textContent =
+    alreadyDone
+      ? `${current.name} — carta já enviada`
+      : `mão de ${current.name} — selecione uma carta`;
+
+  selectedCardIdx = null;
+  document.getElementById('btn-submit').disabled = true;
+  document.getElementById('submit-status').textContent = alreadyDone ? `${current.name} já jogou esta rodada.` : '';
+
+  document.getElementById('hand-grid').innerHTML = hand.map((card, i) =>
+    `<div class="white-card ${alreadyDone ? 'used' : ''}" onclick="selectCard(${i}, this)">
+      <div>${card}</div>
+      <div class="white-card-label">carta branca</div>
+    </div>`
+  ).join('');
+}
+
+function selectCard(idx, el) {
+  const current = players[currentPlayerIdx % players.length];
+  if (submitted[current.name]) return;
+  document.querySelectorAll('.white-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedCardIdx = idx;
+  document.getElementById('btn-submit').disabled = false;
+}
+
+function submitCard() {
+  const current = players[currentPlayerIdx % players.length];
+  if (selectedCardIdx === null || submitted[current.name]) return;
+
+  const card = hands[current.name][selectedCardIdx];
+  submitted[current.name] = card;
+  submittedOrder.push({ player: current.name, card });
+  hands[current.name].splice(selectedCardIdx, 1);
+
+  // deal replacement
+  if (!whiteDeck.length) whiteDeck = shuffle(WHITE_CARDS);
+  hands[current.name].push(whiteDeck.pop());
+
+  const nonCzar = players.filter((_, i) => i !== czarIdx % players.length);
+
+  if (Object.keys(submitted).length >= nonCzar.length) {
+    showCzarPhase();
+    return;
+  }
+
+  // advance to next non-czar who hasn't submitted
+  let tries = 0;
+  do {
+    currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+    tries++;
+  } while (
+    (currentPlayerIdx === czarIdx % players.length || submitted[players[currentPlayerIdx % players.length].name])
+    && tries < players.length * 2
+  );
+
+  renderPhase();
+  renderPlayerNav();
+  renderHand();
+}
+
+function showCzarPhase() {
+  czarPhase = true;
+  document.getElementById('panel-playing').style.display = 'none';
+  document.getElementById('panel-czar').classList.add('active');
+
+  const shuffled = shuffle(submittedOrder);
+  document.getElementById('anon-grid').innerHTML = shuffled.map((entry, i) =>
+    `<div class="anon-card" onclick="pickWinner('${entry.player.replace(/'/g,"\\'")}', '${entry.card.replace(/'/g,"\\'").replace(/"/g,'&quot;')}', this)">
+      <div>${entry.card}</div>
+      <div class="anon-num">carta ${i + 1}</div>
+    </div>`
+  ).join('');
+
+  renderPhase();
+  renderPlayerNav();
+  renderScores();
+}
+
+function pickWinner(winnerName, winningCard, el) {
+  document.querySelectorAll('.anon-card').forEach(c => c.classList.remove('chosen'));
+  el.classList.add('chosen');
+
+  const winner = players.find(p => p.name === winnerName);
+  if (winner) winner.score++;
+
+  renderScores();
+
+  // show toast
+  document.getElementById('toast-title').textContent = winnerName.toUpperCase();
+  document.getElementById('toast-sub').textContent = 'ganhou esta rodada!';
+  document.getElementById('toast-card').textContent = winningCard;
+  document.getElementById('winner-toast').classList.add('active');
+}
+
+function nextRound() {
+  document.getElementById('winner-toast').classList.remove('active');
+  czarIdx++;
+  round++;
+  beginRound();
+  dealAll();
+}
+</script>
+</body>
+</html>
