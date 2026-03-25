@@ -4,630 +4,495 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cartas Contra a Humanidade BR</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+<!-- ─── FIREBASE ─── -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
 <style>
-  :root {
-    --black: #0a0a0a;
-    --white: #f5f2eb;
-    --accent: #e8d44d;
-    --red: #c0392b;
-    --card-white: #f5f2eb;
-    --card-black: #0a0a0a;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+/* ══════════════════════════════════════════
+   RESET & VARIABLES
+══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink:     #0c0c0c;
+  --paper:   #f4f0e8;
+  --yellow:  #e9d94e;
+  --red:     #c0392b;
+  --muted:   rgba(244,240,232,0.35);
+  --border:  rgba(244,240,232,0.12);
+}
+html, body {
+  height: 100%;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  overflow-x: hidden;
+}
 
-  body {
-    background: var(--black);
-    color: var(--white);
-    font-family: 'Space Mono', monospace;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
+/* grain overlay */
+body::after {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23g)' opacity='0.035'/%3E%3C/svg%3E");
+  opacity: .55;
+}
 
-  /* ── NOISE TEXTURE OVERLAY ── */
-  body::before {
-    content: '';
-    position: fixed; inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
-    pointer-events: none; z-index: 1000; opacity: 0.4;
-  }
+/* ══════════════════════════════════════════
+   TYPOGRAPHY HELPERS
+══════════════════════════════════════════ */
+.display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 2px; }
+.label   { font-size: 10px; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); }
+.mono    { font-family: 'Space Mono', monospace; }
 
-  /* ── SCREENS ── */
-  .screen { display: none; min-height: 100vh; }
-  .screen.active { display: flex; flex-direction: column; }
+/* ══════════════════════════════════════════
+   SCREENS
+══════════════════════════════════════════ */
+.screen { display: none; min-height: 100vh; flex-direction: column; }
+.screen.on { display: flex; }
 
-  /* ── SETUP SCREEN ── */
-  #screen-setup {
-    align-items: center;
-    justify-content: center;
-    padding: 2rem;
-    position: relative;
-  }
+/* ══════════════════════════════════════════
+   SCREEN: CONFIG (firebase setup)
+══════════════════════════════════════════ */
+#s-config {
+  align-items: center; justify-content: center;
+  padding: 2rem 1rem;
+  background: repeating-linear-gradient(-55deg, transparent, transparent 48px,
+    rgba(255,255,255,.018) 48px, rgba(255,255,255,.018) 49px);
+}
+.config-box {
+  width: 100%; max-width: 480px;
+  border: 1px solid var(--border);
+  padding: 40px 36px;
+  background: rgba(255,255,255,.03);
+}
+.big-logo { font-size: clamp(52px,11vw,88px); line-height:.88; margin-bottom: 6px; }
+.tagline  { color: var(--yellow); margin-bottom: 36px; }
 
-  .setup-bg {
-    position: absolute; inset: 0;
-    background: repeating-linear-gradient(
-      -45deg,
-      transparent,
-      transparent 40px,
-      rgba(255,255,255,0.015) 40px,
-      rgba(255,255,255,0.015) 41px
-    );
-  }
+.field-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+.field-group label { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+.field-group input, .field-group select {
+  background: rgba(255,255,255,.06);
+  border: 1px solid var(--border);
+  color: var(--paper);
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  padding: 11px 14px;
+  outline: none;
+  width: 100%;
+  transition: border-color .2s;
+}
+.field-group input:focus, .field-group select:focus { border-color: var(--yellow); }
+.field-group input::placeholder { color: rgba(244,240,232,.25); }
+.field-group select option { background: #1a1a1a; }
 
-  .setup-inner {
-    position: relative;
-    width: 100%;
-    max-width: 520px;
-    z-index: 1;
-  }
+.btn {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  cursor: pointer; border: none;
+  transition: all .15s;
+  padding: 13px 24px;
+}
+.btn-y  { background: var(--yellow); color: var(--ink); }
+.btn-y:hover  { background: #f0e050; transform: translateY(-1px); }
+.btn-y:active { transform: none; }
+.btn-w  { background: var(--paper); color: var(--ink); }
+.btn-w:hover  { background: #fff; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.btn-w:active { transform: none; box-shadow: none; }
+.btn-w:disabled { opacity:.3; cursor:not-allowed; transform:none; box-shadow:none; }
+.btn-ghost {
+  background: transparent; color: var(--paper);
+  border: 1px solid var(--border);
+  padding: 10px 18px;
+}
+.btn-ghost:hover { border-color: rgba(244,240,232,.4); }
 
-  .logo-block {
-    margin-bottom: 3rem;
-  }
-  .logo-main {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: clamp(48px, 10vw, 80px);
-    line-height: 0.9;
-    color: var(--white);
-    letter-spacing: 2px;
-  }
-  .logo-sub {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 4px;
-    color: var(--accent);
-    text-transform: uppercase;
-    margin-top: 8px;
-  }
+.config-note {
+  font-size: 11px; color: var(--muted);
+  line-height: 1.7; margin-top: 10px;
+}
+.config-note a { color: var(--yellow); }
 
-  .section-title {
-    font-size: 10px;
-    letter-spacing: 4px;
-    text-transform: uppercase;
-    color: rgba(245,242,235,0.4);
-    margin-bottom: 12px;
-  }
+/* ══════════════════════════════════════════
+   SCREEN: LOBBY
+══════════════════════════════════════════ */
+#s-lobby {
+  align-items: center; justify-content: center;
+  padding: 2rem 1rem;
+}
+.lobby-box { width: 100%; max-width: 440px; }
+.lobby-title { font-size: 36px; margin-bottom: 4px; }
+.room-code-display {
+  display: flex; align-items: center; gap: 12px;
+  margin: 20px 0;
+  background: rgba(233,217,78,.08);
+  border: 1px solid rgba(233,217,78,.25);
+  padding: 16px 20px;
+}
+.room-code-big { font-size: 32px; letter-spacing: 6px; color: var(--yellow); font-weight: 700; }
+.copy-btn { background: none; border: none; cursor: pointer; color: var(--yellow); font-size: 18px; padding: 4px; }
+.lobby-hint { font-size: 11px; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
 
-  .add-player-row {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 16px;
-  }
-  .add-player-row input {
-    flex: 1;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.15);
-    color: var(--white);
-    font-family: 'Space Mono', monospace;
-    font-size: 14px;
-    padding: 12px 16px;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  .add-player-row input:focus { border-color: var(--accent); }
-  .add-player-row input::placeholder { color: rgba(255,255,255,0.25); }
+.players-lobby { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; min-height: 60px; }
+.lobby-player {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px;
+  background: rgba(255,255,255,.05);
+  border: 1px solid var(--border);
+  animation: slideIn .2s ease;
+}
+@keyframes slideIn { from { opacity:0; transform: translateX(-10px); } to { opacity:1; transform:none; } }
+.lobby-player .you-badge {
+  font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--yellow); background: rgba(233,217,78,.12);
+  padding: 2px 8px; border: 1px solid rgba(233,217,78,.2);
+}
+.lobby-player .host-badge {
+  font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+  color: rgba(244,240,232,.5);
+  padding: 2px 8px; border: 1px solid var(--border);
+}
+.lobby-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
-  .btn {
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    cursor: pointer;
-    border: none;
-    transition: all 0.15s;
-  }
-  .btn-accent {
-    background: var(--accent);
-    color: var(--black);
-    padding: 12px 20px;
-    font-weight: 700;
-  }
-  .btn-accent:hover { background: #f0dc50; transform: translateY(-1px); }
-  .btn-accent:active { transform: translateY(0); }
-  .btn-ghost {
-    background: transparent;
-    color: var(--white);
-    border: 1px solid rgba(255,255,255,0.2);
-    padding: 10px 18px;
-  }
-  .btn-ghost:hover { border-color: rgba(255,255,255,0.5); }
-  .btn-white {
-    background: var(--white);
-    color: var(--black);
-    padding: 16px 32px;
-    font-size: 14px;
-    font-weight: 700;
-  }
-  .btn-white:hover { background: #fff; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
-  .btn-white:active { transform: translateY(0); }
-  .btn-white:disabled { opacity: 0.3; cursor: not-allowed; transform: none; box-shadow: none; }
+/* ══════════════════════════════════════════
+   SCREEN: GAME
+══════════════════════════════════════════ */
+#s-game { flex-direction: column; }
 
-  .players-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    min-height: 36px;
-    margin-bottom: 32px;
-  }
-  .player-chip {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.12);
-    padding: 6px 14px;
-    font-size: 12px;
-    animation: chipIn 0.2s ease;
-  }
-  @keyframes chipIn {
-    from { opacity: 0; transform: scale(0.8); }
-    to   { opacity: 1; transform: scale(1); }
-  }
-  .chip-remove {
-    background: none; border: none;
-    color: rgba(255,255,255,0.35);
-    cursor: pointer; font-size: 14px; padding: 0;
-    line-height: 1;
-    transition: color 0.15s;
-  }
-  .chip-remove:hover { color: var(--red); }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap; gap: 10px; flex-shrink: 0;
+}
+.topbar-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.tbar-logo { font-size: 20px; color: var(--yellow); }
+.tag {
+  font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+  padding: 4px 10px; border: 1px solid var(--border); color: var(--muted);
+}
+.tag-y { border-color: rgba(233,217,78,.3); color: var(--yellow); background: rgba(233,217,78,.08); }
 
-  .start-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-  .hint-text {
-    font-size: 11px;
-    color: rgba(255,255,255,0.3);
-    letter-spacing: 1px;
-  }
+.scores-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.score-chip {
+  font-size: 11px; padding: 4px 12px;
+  background: rgba(255,255,255,.05); border: 1px solid var(--border);
+  color: rgba(244,240,232,.55);
+  transition: all .3s;
+}
+.score-chip.me   { border-color: rgba(244,240,232,.25); color: var(--paper); }
+.score-chip.czar { background: rgba(233,217,78,.08); border-color: rgba(233,217,78,.25); color: var(--yellow); }
+.score-chip .n   { font-weight:700; color: var(--paper); margin-left: 5px; }
 
-  /* ── GAME SCREEN ── */
-  #screen-game {
-    flex-direction: column;
-  }
+.game-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  overflow: hidden;
+}
+@media(max-width:700px){
+  .game-body { grid-template-columns: 1fr; }
+  .left-panel { border-right: none !important; border-bottom: 1px solid var(--border); max-height: 50vh; }
+}
 
-  .game-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px 24px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-    flex-shrink: 0;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .topbar-left { display: flex; align-items: center; gap: 16px; }
-  .game-logo { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--accent); }
-  .round-tag {
-    font-size: 10px;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    color: rgba(255,255,255,0.35);
-    border: 1px solid rgba(255,255,255,0.1);
-    padding: 4px 10px;
-  }
-  .czar-tag {
-    font-size: 11px;
-    background: rgba(232,212,77,0.12);
-    border: 1px solid rgba(232,212,77,0.3);
-    color: var(--accent);
-    padding: 4px 12px;
-    letter-spacing: 1px;
-  }
+/* LEFT */
+.left-panel {
+  border-right: 1px solid var(--border);
+  padding: 28px 24px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 22px;
+}
 
-  .scores-strip {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .score-pill {
-    font-size: 11px;
-    padding: 4px 12px;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.08);
-    color: rgba(255,255,255,0.6);
-    transition: all 0.3s;
-  }
-  .score-pill.is-czar {
-    background: rgba(232,212,77,0.08);
-    border-color: rgba(232,212,77,0.25);
-    color: var(--accent);
-  }
-  .score-pill .pts { font-weight: 700; color: var(--white); margin-left: 6px; }
+.bcard {
+  background: var(--ink);
+  border: 2px solid rgba(244,240,232,.18);
+  padding: 26px 22px;
+  min-height: 170px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.bcard-text {
+  font-size: 16px; font-weight: 700; line-height: 1.55;
+  flex: 1;
+}
+.blank {
+  display: inline-block;
+  border-bottom: 3px solid var(--paper);
+  min-width: 100px; margin: 0 2px;
+  vertical-align: bottom;
+}
+.bcard-foot { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: rgba(244,240,232,.2); margin-top: 18px; }
 
-  .game-body {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0;
-    overflow: hidden;
-  }
+.phase-strip {
+  border-left: 3px solid var(--yellow);
+  padding-left: 14px;
+}
+.phase-strip h3 { font-size: 20px; color: var(--yellow); margin-bottom: 4px; }
+.phase-strip p  { font-size: 11px; color: var(--muted); line-height: 1.6; }
 
-  /* Left panel */
-  .panel-left {
-    border-right: 1px solid rgba(255,255,255,0.08);
-    padding: 32px 28px;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    overflow-y: auto;
-  }
+.players-status { display: flex; flex-wrap: wrap; gap: 6px; }
+.ps-chip {
+  font-size: 11px; padding: 5px 12px;
+  border: 1px solid var(--border); color: rgba(244,240,232,.4);
+}
+.ps-chip.me     { border-color: rgba(244,240,232,.3); color: var(--paper); }
+.ps-chip.done   { border-color: rgba(233,217,78,.2); color: rgba(233,217,78,.6); background: rgba(233,217,78,.06); }
+.ps-chip.czar   { border-color: rgba(192,57,43,.3); color: rgba(192,57,43,.8); background: rgba(192,57,43,.08); }
+.ps-chip.active { background: rgba(255,255,255,.08); border-color: rgba(244,240,232,.35); color: var(--paper); }
 
-  /* Black card */
-  .black-card {
-    background: var(--card-black);
-    border: 2px solid rgba(255,255,255,0.15);
-    padding: 28px 24px;
-    position: relative;
-    min-height: 180px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: border-color 0.3s;
-  }
-  .black-card:hover { border-color: rgba(255,255,255,0.3); }
-  .black-card-text {
-    font-family: 'Space Mono', monospace;
-    font-size: 17px;
-    font-weight: 700;
-    line-height: 1.5;
-    color: var(--white);
-    flex: 1;
-  }
-  .blank-slot {
-    display: inline-block;
-    border-bottom: 3px solid var(--white);
-    min-width: 120px;
-    margin: 0 2px;
-    vertical-align: bottom;
-  }
-  .black-card-footer {
-    font-size: 10px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: rgba(255,255,255,0.25);
-    margin-top: 20px;
-  }
+/* RIGHT */
+.right-panel { padding: 28px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
 
-  /* Phase indicator */
-  .phase-block {
-    border-left: 3px solid var(--accent);
-    padding-left: 16px;
-  }
-  .phase-name {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 22px;
-    letter-spacing: 2px;
-    color: var(--accent);
-    margin-bottom: 4px;
-  }
-  .phase-desc {
-    font-size: 11px;
-    color: rgba(255,255,255,0.45);
-    line-height: 1.5;
-    letter-spacing: 0.5px;
-  }
+.hand-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px,1fr));
+  gap: 10px;
+}
 
-  /* Player turn nav */
-  .player-nav {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .player-nav-btn {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    padding: 6px 14px;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.1);
-    color: rgba(255,255,255,0.5);
-    cursor: default;
-    letter-spacing: 1px;
-  }
-  .player-nav-btn.active {
-    background: rgba(255,255,255,0.1);
-    border-color: rgba(255,255,255,0.3);
-    color: var(--white);
-  }
-  .player-nav-btn.done {
-    background: rgba(232,212,77,0.08);
-    border-color: rgba(232,212,77,0.2);
-    color: rgba(232,212,77,0.6);
-  }
-  .player-nav-btn.is-czar {
-    background: rgba(192,57,43,0.1);
-    border-color: rgba(192,57,43,0.3);
-    color: rgba(192,57,43,0.8);
-    cursor: default;
-  }
+.wcard {
+  background: var(--paper); color: var(--ink);
+  border: 2px solid transparent;
+  padding: 14px 12px;
+  min-height: 115px;
+  cursor: pointer;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px; font-weight: 700; line-height: 1.5;
+  display: flex; flex-direction: column; justify-content: space-between;
+  transition: all .15s;
+  user-select: none; position: relative;
+}
+.wcard:hover  { transform: translateY(-4px) rotate(-.4deg); box-shadow: 0 12px 28px rgba(0,0,0,.5); border-color: rgba(0,0,0,.3); }
+.wcard.sel    { border-color: var(--ink); background: #fff; transform: translateY(-6px) rotate(-1deg); box-shadow: 0 16px 36px rgba(0,0,0,.55); }
+.wcard.sel::after {
+  content: '✓'; position: absolute; top: -9px; right: -9px;
+  width: 22px; height: 22px; background: var(--ink); color: var(--yellow);
+  font-size: 12px; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+}
+.wcard.gone   { opacity: .22; pointer-events: none; }
+.wcard-lbl    { font-size: 9px; font-weight:400; letter-spacing:2px; text-transform: uppercase; color: rgba(0,0,0,.25); margin-top: 10px; }
 
-  /* Right panel */
-  .panel-right {
-    padding: 32px 28px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    overflow-y: auto;
-  }
+.action-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.status-txt { font-size: 11px; color: var(--muted); letter-spacing: .5px; }
 
-  .panel-label {
-    font-size: 10px;
-    letter-spacing: 4px;
-    text-transform: uppercase;
-    color: rgba(255,242,235,0.3);
-    margin-bottom: 14px;
-  }
+/* CZAR GRID */
+.czar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px,1fr));
+  gap: 12px;
+}
+.ccard {
+  background: var(--paper); color: var(--ink);
+  border: 3px solid transparent;
+  padding: 18px 14px; min-height: 125px;
+  cursor: pointer;
+  font-family: 'Space Mono', monospace;
+  font-size: 13px; font-weight: 700; line-height: 1.5;
+  display: flex; flex-direction: column; justify-content: space-between;
+  transition: all .15s;
+}
+.ccard:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(0,0,0,.5); border-color: rgba(0,0,0,.25); }
+.ccard.win   { border-color: var(--yellow) !important; background: #fffde7; transform: translateY(-6px); box-shadow: 0 16px 36px rgba(233,217,78,.25); }
+.ccard-num   { font-size: 9px; font-weight:400; letter-spacing:2px; text-transform:uppercase; color: rgba(0,0,0,.25); margin-top:10px; }
 
-  .hand-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 10px;
-  }
+/* WAITING */
+.waiting-box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  flex: 1; gap: 16px; text-align: center; padding: 40px;
+}
+.waiting-box .spin {
+  width: 36px; height: 36px;
+  border: 2px solid var(--border);
+  border-top-color: var(--yellow);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.waiting-box p { color: var(--muted); font-size: 12px; letter-spacing:1px; }
 
-  .white-card {
-    background: var(--card-white);
-    color: var(--black);
-    border: 2px solid transparent;
-    padding: 16px 14px;
-    min-height: 120px;
-    cursor: pointer;
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.5;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: all 0.15s;
-    position: relative;
-    user-select: none;
-  }
-  .white-card:hover {
-    transform: translateY(-4px) rotate(-0.5deg);
-    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
-    border-color: var(--black);
-  }
-  .white-card.selected {
-    border-color: var(--black);
-    background: #fff;
-    transform: translateY(-6px) rotate(-1deg);
-    box-shadow: 0 16px 40px rgba(0,0,0,0.6);
-  }
-  .white-card.selected::after {
-    content: '✓';
-    position: absolute;
-    top: -8px; right: -8px;
-    width: 22px; height: 22px;
-    background: var(--black);
-    color: var(--accent);
-    font-size: 12px;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 50%;
-  }
-  .white-card.used {
-    opacity: 0.25;
-    pointer-events: none;
-  }
-  .white-card-label {
-    font-size: 9px;
-    font-weight: 400;
-    letter-spacing: 2px;
-    color: rgba(0,0,0,0.3);
-    text-transform: uppercase;
-    margin-top: 10px;
-  }
+/* TOAST */
+.toast-overlay {
+  display: none; position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0,0,0,.75);
+  align-items: center; justify-content: center;
+}
+.toast-overlay.on { display: flex; }
+.toast-box {
+  background: var(--ink);
+  border: 2px solid var(--yellow);
+  padding: 44px 56px;
+  text-align: center;
+  max-width: 420px; width: 90%;
+  animation: popIn .25s ease;
+}
+@keyframes popIn { from { transform: scale(.85); opacity:0; } to { transform:scale(1); opacity:1; } }
+.toast-trophy { font-size: 44px; margin-bottom: 12px; }
+.toast-name   { font-size: 52px; color: var(--yellow); line-height:.9; margin-bottom: 8px; }
+.toast-sub    { font-size: 11px; letter-spacing:3px; text-transform:uppercase; color: var(--muted); margin-bottom: 16px; }
+.toast-wcard  { background: var(--paper); color: var(--ink); padding: 12px 18px; font-size:13px; font-weight:700; line-height:1.4; margin-bottom: 20px; }
+.toast-scores { display: flex; flex-direction: column; gap: 6px; margin-bottom: 22px; }
+.toast-score-row { display: flex; justify-content: space-between; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.toast-score-row:last-child { border: none; }
+.toast-score-pts { font-weight:700; color: var(--yellow); }
 
-  .submit-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-  .submit-status {
-    font-size: 11px;
-    color: rgba(255,255,255,0.35);
-    letter-spacing: 1px;
-  }
-
-  /* ── CZAR PHASE ── */
-  .czar-panel { display: none; flex-direction: column; gap: 20px; }
-  .czar-panel.active { display: flex; }
-
-  .anon-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 12px;
-  }
-  .anon-card {
-    background: var(--card-white);
-    color: var(--black);
-    padding: 20px 16px;
-    min-height: 130px;
-    cursor: pointer;
-    font-family: 'Space Mono', monospace;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.5;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    border: 3px solid transparent;
-    transition: all 0.15s;
-  }
-  .anon-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
-    border-color: rgba(0,0,0,0.3);
-  }
-  .anon-card.chosen {
-    border-color: var(--accent) !important;
-    background: #fffde7;
-    transform: translateY(-6px);
-    box-shadow: 0 16px 40px rgba(232,212,77,0.3);
-  }
-  .anon-num {
-    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
-    color: rgba(0,0,0,0.25); font-weight: 400; margin-top: 10px;
-  }
-
-  /* ── WINNER TOAST ── */
-  .winner-toast {
-    display: none;
-    position: fixed;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%) scale(0.8);
-    background: var(--black);
-    border: 2px solid var(--accent);
-    padding: 40px 60px;
-    text-align: center;
-    z-index: 2000;
-    box-shadow: 0 0 0 9999px rgba(0,0,0,0.7);
-    animation: toastIn 0.3s ease forwards;
-  }
-  .winner-toast.active { display: block; }
-  @keyframes toastIn {
-    to { transform: translate(-50%, -50%) scale(1); }
-  }
-  .toast-emoji { font-size: 48px; margin-bottom: 16px; }
-  .toast-title {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 48px;
-    letter-spacing: 3px;
-    color: var(--accent);
-    line-height: 1;
-    margin-bottom: 8px;
-  }
-  .toast-sub {
-    font-size: 12px;
-    color: rgba(255,255,255,0.5);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-  }
-  .toast-card {
-    background: var(--white);
-    color: var(--black);
-    padding: 12px 20px;
-    font-size: 13px;
-    font-weight: 700;
-    margin: 16px auto;
-    max-width: 300px;
-    line-height: 1.4;
-  }
-  .toast-btn { margin-top: 16px; }
-
-  /* ── RESPONSIVE ── */
-  @media (max-width: 700px) {
-    .game-body { grid-template-columns: 1fr; }
-    .panel-left { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); padding: 20px 16px; }
-    .panel-right { padding: 20px 16px; }
-    .game-topbar { padding: 12px 16px; }
-    #screen-setup { padding: 1.5rem 1rem; }
-    .winner-toast { padding: 28px 24px; width: 90%; }
-  }
+/* ══ MISC ══ */
+.err { color: var(--red); font-size: 11px; letter-spacing: .5px; margin-top: 6px; min-height: 16px; }
+.hidden { display: none !important; }
 </style>
 </head>
 <body>
 
-<!-- ═══════════════════════════════ SETUP SCREEN ═══════════════════════════════ -->
-<div class="screen active" id="screen-setup">
-  <div class="setup-bg"></div>
-  <div class="setup-inner">
-    <div class="logo-block">
-      <div class="logo-main">CARTAS<br>CONTRA A<br>HUMANIDADE</div>
-      <div class="logo-sub">— edição brasileira —</div>
+<!-- ════════════════════════════ SCREEN: CONFIG ════════════════════════════ -->
+<div class="screen on" id="s-config">
+  <div class="config-box">
+    <div class="display big-logo">CARTAS<br>CONTRA A<br>HUMANIDADE</div>
+    <div class="display tagline">— edição brasileira online —</div>
+
+    <p class="label" style="margin-bottom:18px;">configuração do firebase</p>
+
+    <div class="field-group">
+      <label>API Key</label>
+      <input id="cfg-apiKey" placeholder="AIzaSy..." />
+    </div>
+    <div class="field-group">
+      <label>Auth Domain</label>
+      <input id="cfg-authDomain" placeholder="meu-projeto.firebaseapp.com" />
+    </div>
+    <div class="field-group">
+      <label>Database URL</label>
+      <input id="cfg-dbUrl" placeholder="https://meu-projeto-default-rtdb.firebaseio.com" />
+    </div>
+    <div class="field-group">
+      <label>Project ID</label>
+      <input id="cfg-projectId" placeholder="meu-projeto" />
     </div>
 
-    <div class="section-title">jogadores</div>
-    <div class="add-player-row">
-      <input type="text" id="player-input" placeholder="nome do jogador" maxlength="20"
-             onkeydown="if(event.key==='Enter')addPlayer()" />
-      <button class="btn btn-accent" onclick="addPlayer()">+ Add</button>
+    <div class="err" id="cfg-err"></div>
+    <button class="btn btn-y" style="width:100%;margin-top:12px" onclick="initFirebase()">Conectar →</button>
+
+    <p class="config-note" style="margin-top:20px">
+      Não tem um projeto Firebase?
+      <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a>
+      → Criar projeto → Realtime Database → Criar banco de dados →
+      copie as credenciais em <strong>Configurações do projeto &gt; Seus apps &gt; SDK</strong>.
+      <br><br>
+      Nas <strong>Regras</strong> do Realtime Database, coloque:<br>
+      <code style="font-size:11px; color:var(--yellow)">{"rules":{".read":true,".write":true}}</code>
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════ SCREEN: LOBBY ════════════════════════════ -->
+<div class="screen" id="s-lobby">
+  <div class="lobby-box">
+    <div class="display lobby-title">SALA DE ESPERA</div>
+    <div class="label" style="margin-bottom:20px">cartas contra a humanidade br</div>
+
+    <div id="lobby-create-area">
+      <div class="field-group">
+        <label>Seu nome</label>
+        <input id="lobby-name" placeholder="como você quer ser chamado" maxlength="18" />
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+        <button class="btn btn-y" onclick="createRoom()">Criar sala</button>
+        <button class="btn btn-ghost" onclick="showJoin()">Entrar em sala →</button>
+      </div>
     </div>
 
-    <div class="players-chips" id="players-chips"></div>
+    <div id="lobby-join-area" class="hidden">
+      <div class="field-group">
+        <label>Seu nome</label>
+        <input id="join-name" placeholder="como você quer ser chamado" maxlength="18" />
+      </div>
+      <div class="field-group">
+        <label>Código da sala</label>
+        <input id="join-code" placeholder="XXXX" maxlength="4" style="text-transform:uppercase;letter-spacing:6px;font-size:20px" />
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-y" onclick="joinRoom()">Entrar</button>
+        <button class="btn btn-ghost" onclick="showCreate()">← Voltar</button>
+      </div>
+    </div>
 
-    <div class="start-row">
-      <button class="btn btn-white" id="btn-start" onclick="startGame()" disabled>
-        Iniciar Jogo
-      </button>
-      <span class="hint-text" id="hint-text">adicione pelo menos 3 jogadores</span>
+    <div id="lobby-room-area" class="hidden" style="margin-top:20px">
+      <div class="room-code-display">
+        <div>
+          <div class="label">código da sala</div>
+          <div class="room-code-big" id="room-code-txt">----</div>
+        </div>
+        <button class="copy-btn" onclick="copyCode()" title="Copiar">⧉</button>
+      </div>
+      <p class="lobby-hint">Compartilhe este código com seus amigos. Mínimo 3 jogadores para iniciar.</p>
+
+      <div class="label" style="margin-bottom:10px">jogadores na sala</div>
+      <div class="players-lobby" id="lobby-players"></div>
+
+      <div class="lobby-actions">
+        <button class="btn btn-w" id="btn-start-game" onclick="hostStartGame()" disabled>Iniciar jogo</button>
+        <button class="btn btn-ghost" onclick="leaveRoom()">Sair</button>
+      </div>
+      <div class="err" id="lobby-err"></div>
     </div>
   </div>
 </div>
 
-<!-- ═══════════════════════════════ GAME SCREEN ═══════════════════════════════ -->
-<div class="screen" id="screen-game">
+<!-- ════════════════════════════ SCREEN: GAME ════════════════════════════ -->
+<div class="screen" id="s-game">
 
-  <div class="game-topbar">
+  <div class="topbar">
     <div class="topbar-left">
-      <div class="game-logo">CCH BR</div>
-      <div class="round-tag" id="round-tag">RODADA 1</div>
-      <div class="czar-tag" id="czar-tag">CZAR: —</div>
+      <span class="display tbar-logo">CCH BR</span>
+      <span class="tag" id="t-round">RODADA 1</span>
+      <span class="tag tag-y" id="t-czar">CZAR: —</span>
     </div>
-    <div class="scores-strip" id="scores-strip"></div>
+    <div class="scores-row" id="scores-row"></div>
   </div>
 
   <div class="game-body">
-
-    <!-- LEFT PANEL -->
-    <div class="panel-left">
-
-      <div class="black-card">
-        <div class="black-card-text" id="black-card-text"></div>
-        <div class="black-card-footer">Cartas Contra a Humanidade BR</div>
+    <!-- LEFT -->
+    <div class="left-panel">
+      <div class="bcard">
+        <div class="bcard-text" id="bcard-text">…</div>
+        <div class="bcard-foot">Cartas Contra a Humanidade BR</div>
       </div>
 
-      <div class="phase-block">
-        <div class="phase-name" id="phase-name">JOGADORES</div>
-        <div class="phase-desc" id="phase-desc"></div>
+      <div class="phase-strip">
+        <h3 class="display" id="phase-h">AGUARDANDO</h3>
+        <p id="phase-p"></p>
       </div>
 
       <div>
-        <div class="panel-label">status dos jogadores</div>
-        <div class="player-nav" id="player-nav"></div>
-      </div>
-
-    </div>
-
-    <!-- RIGHT PANEL: playing phase -->
-    <div class="panel-right" id="panel-playing">
-      <div>
-        <div class="panel-label" id="hand-label">sua mão — escolha uma carta</div>
-        <div class="hand-grid" id="hand-grid"></div>
-      </div>
-      <div class="submit-row">
-        <button class="btn btn-white" id="btn-submit" onclick="submitCard()" disabled>Jogar Carta</button>
-        <span class="submit-status" id="submit-status"></span>
+        <div class="label" style="margin-bottom:10px">status</div>
+        <div class="players-status" id="players-status"></div>
       </div>
     </div>
 
-    <!-- RIGHT PANEL: czar phase -->
-    <div class="panel-right czar-panel" id="panel-czar">
-      <div class="panel-label">cartas jogadas — escolha a vencedora</div>
-      <div class="anon-grid" id="anon-grid"></div>
+    <!-- RIGHT -->
+    <div class="right-panel" id="right-panel">
+      <!-- filled dynamically -->
     </div>
-
   </div>
 </div>
 
-<!-- ═══════════════════════════════ WINNER TOAST ═══════════════════════════════ -->
-<div class="winner-toast" id="winner-toast">
-  <div class="toast-emoji">🏆</div>
-  <div class="toast-title" id="toast-title">VENCEDOR!</div>
-  <div class="toast-sub" id="toast-sub"></div>
-  <div class="toast-card" id="toast-card"></div>
-  <button class="btn btn-white toast-btn" onclick="nextRound()">Próxima rodada →</button>
+<!-- ════════════════════════════ TOAST ════════════════════════════ -->
+<div class="toast-overlay" id="toast">
+  <div class="toast-box">
+    <div class="toast-trophy">🏆</div>
+    <div class="display toast-name" id="toast-name">—</div>
+    <div class="toast-sub">ganhou esta rodada!</div>
+    <div class="toast-wcard" id="toast-wcard"></div>
+    <div class="toast-scores" id="toast-scores"></div>
+    <button class="btn btn-w" id="btn-next" onclick="hostNextRound()" style="display:none">Próxima rodada →</button>
+    <p id="toast-wait" class="status-txt">aguardando o host iniciar a próxima rodada…</p>
+  </div>
 </div>
 
+<!-- ════════════════════════════ SCRIPT ════════════════════════════ -->
 <script>
-// ═══════════════════════════════════════════════
-//  DATA
-// ═══════════════════════════════════════════════
+/* ──────────────────────────────────────────
+   CARD DATA
+────────────────────────────────────────── */
 const BLACK_CARDS = [
   "__________ de cu é rola!",
   "Dica: quando seu(ua) parceiro(a) pedir sexo oral, ao invés disso surpreenda-o com __________.",
@@ -715,7 +580,6 @@ const BLACK_CARDS = [
   "Como perdi a virgindade?",
   "Durante o sexo, eu gosto de imaginar _______.",
   "No próximo filme de M. Night Shyamalan, Bruce Willis descobre que _______ na verdade era _______.",
-  "Laura Miller, meu 'amigo' queria saber se tem problema usar _______ na hora H.",
   "O quê tira meu sono?",
   "É lamentável que os jovens de hoje estejam envolvidos com _______.",
   "Qual é o cúmulo da porquice?",
@@ -755,7 +619,7 @@ const WHITE_CARDS = [
   "Uma pistola d'água carregada com urina de gato","Meus demônios internos","Uma diarreia brutal",
   "Morrer de disenteria","Cheiro de Naftalina","Cheiro de gente velha","Pintura com os dedos",
   "40 Tons de Rosa","A placenta","Amizade colorida","Combustão humana espontânea",
-  "Lamber a comida pra 'marcar território'","Golden Shower (chuva dourada)","Fetiche escatológico",
+  "Lamber a comida pra marcar território","Golden Shower (chuva dourada)","Fetiche escatológico",
   "Testemunha de Jeová","Deus","Um mímico sofrendo ataque cardíaco",
   "O Pac-Man tendo um orgasmo frenético","Esperma de baleia","Imaginar seus avós transando",
   "Uma masturbação meia-boca","Não segurar a risada quando falarem sobre o Peru",
@@ -813,266 +677,345 @@ const WHITE_CARDS = [
   "Estrelas pornô","Metamorfos","Mandar nudes","Cagar para o Terceiro Mundo",
   "Uma bactéria carnívora","A fome","Um momento de silêncio","Macumba","Uma maldição cigana",
   "Regina Casé fazendo pole dance","Cheiro de bunda de macaco suado",
-  "Perder o filtro e falar tudo que pensa","Perda dos Direitos Reprodutivos"
+  "Perder o filtro e falar tudo que pensa"
 ];
 
-// ═══════════════════════════════════════════════
-//  STATE
-// ═══════════════════════════════════════════════
-let players = [];
-let round = 1;
-let czarIdx = 0;
-let blackDeck = [];
-let whiteDeck = [];
-let hands = {};
-let submitted = {};
-let submittedOrder = [];
-let selectedCardIdx = null;
-let currentPlayerIdx = 0;
-let czarPhase = false;
+/* ──────────────────────────────────────────
+   UTILS
+────────────────────────────────────────── */
+function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function roomCode(){ const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<4;i++) s+=c[Math.floor(Math.random()*c.length)]; return s; }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); document.getElementById(id).classList.add('on'); }
+function fmtBlack(txt){ return txt.replace(/_{2,}/g,'<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>'); }
 
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+/* ──────────────────────────────────────────
+   STATE
+────────────────────────────────────────── */
+let db, roomRef;
+let myId   = uid();
+let myName = '';
+let roomId = '';
+let isHost = false;
+let gameState = null;  // live snapshot
+
+/* ──────────────────────────────────────────
+   FIREBASE INIT
+────────────────────────────────────────── */
+function initFirebase(){
+  const apiKey     = document.getElementById('cfg-apiKey').value.trim();
+  const authDomain = document.getElementById('cfg-authDomain').value.trim();
+  const dbUrl      = document.getElementById('cfg-dbUrl').value.trim();
+  const projectId  = document.getElementById('cfg-projectId').value.trim();
+  const err        = document.getElementById('cfg-err');
+  if(!apiKey||!dbUrl){ err.textContent='Preencha ao menos API Key e Database URL.'; return; }
+  err.textContent='';
+  try {
+    const app = firebase.initializeApp({ apiKey, authDomain, databaseURL: dbUrl, projectId });
+    db = firebase.database(app);
+    show('s-lobby');
+  } catch(e){ err.textContent = 'Erro: '+e.message; }
 }
 
-// ═══════════════════════════════════════════════
-//  SETUP
-// ═══════════════════════════════════════════════
-function addPlayer() {
-  const inp = document.getElementById('player-input');
-  const name = inp.value.trim();
-  if (!name || players.find(p => p.name === name) || players.length >= 10) { inp.value = ''; return; }
-  players.push({ name, score: 0 });
-  inp.value = '';
-  renderChips();
-  updateStartBtn();
+/* ──────────────────────────────────────────
+   LOBBY
+────────────────────────────────────────── */
+function showJoin(){ document.getElementById('lobby-create-area').classList.add('hidden'); document.getElementById('lobby-join-area').classList.remove('hidden'); }
+function showCreate(){ document.getElementById('lobby-join-area').classList.add('hidden'); document.getElementById('lobby-create-area').classList.remove('hidden'); }
+
+async function createRoom(){
+  myName = document.getElementById('lobby-name').value.trim();
+  if(!myName){ alert('Digite seu nome.'); return; }
+  isHost = true;
+  roomId = roomCode();
+  roomRef = db.ref('rooms/'+roomId);
+  await roomRef.set({
+    host: myId,
+    status: 'lobby',
+    players: { [myId]: { name: myName, score: 0, hand: [], joined: Date.now() } }
+  });
+  roomRef.onDisconnect().remove();
+  listenRoom();
+  openLobbyRoom();
 }
 
-function removePlayer(name) {
-  players = players.filter(p => p.name !== name);
-  renderChips();
-  updateStartBtn();
+async function joinRoom(){
+  myName = document.getElementById('join-name').value.trim();
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+  if(!myName||!code){ alert('Preencha nome e código.'); return; }
+  isHost = false;
+  roomId = code;
+  roomRef = db.ref('rooms/'+roomId);
+  const snap = await roomRef.once('value');
+  if(!snap.exists()){ document.getElementById('lobby-err').textContent='Sala não encontrada.'; return; }
+  const data = snap.val();
+  if(data.status !== 'lobby'){ document.getElementById('lobby-err').textContent='Este jogo já começou.'; return; }
+  await roomRef.child('players/'+myId).set({ name: myName, score: 0, hand: [], joined: Date.now() });
+  roomRef.child('players/'+myId).onDisconnect().remove();
+  listenRoom();
+  openLobbyRoom();
 }
 
-function renderChips() {
-  const el = document.getElementById('players-chips');
-  el.innerHTML = players.map(p =>
-    `<div class="player-chip">
-      ${p.name}
-      <button class="chip-remove" onclick="removePlayer('${p.name.replace(/'/g,"\\'")}')">×</button>
-    </div>`
-  ).join('');
+function openLobbyRoom(){
+  document.getElementById('lobby-create-area').classList.add('hidden');
+  document.getElementById('lobby-join-area').classList.add('hidden');
+  document.getElementById('lobby-room-area').classList.remove('hidden');
+  document.getElementById('room-code-txt').textContent = roomId;
 }
 
-function updateStartBtn() {
-  const btn = document.getElementById('btn-start');
-  const hint = document.getElementById('hint-text');
-  btn.disabled = players.length < 3;
-  hint.textContent = players.length < 3
-    ? `adicione pelo menos ${3 - players.length} jogador(es) mais`
-    : `${players.length} jogadores prontos!`;
+function copyCode(){ navigator.clipboard.writeText(roomId).catch(()=>{}); }
+
+function leaveRoom(){
+  if(roomRef) roomRef.child('players/'+myId).remove();
+  location.reload();
 }
 
-// ═══════════════════════════════════════════════
-//  GAME START
-// ═══════════════════════════════════════════════
-function startGame() {
-  blackDeck = shuffle(BLACK_CARDS);
-  whiteDeck = shuffle(WHITE_CARDS);
-  players.forEach(p => { hands[p.name] = []; });
-  dealAll();
-  document.getElementById('screen-setup').classList.remove('active');
-  document.getElementById('screen-game').classList.add('active');
-  beginRound();
-}
-
-function dealAll() {
-  players.forEach(p => {
-    while (hands[p.name].length < 7) {
-      if (!whiteDeck.length) whiteDeck = shuffle(WHITE_CARDS);
-      hands[p.name].push(whiteDeck.pop());
-    }
+/* ──────────────────────────────────────────
+   REAL-TIME LISTENER
+────────────────────────────────────────── */
+function listenRoom(){
+  roomRef.on('value', snap => {
+    if(!snap.exists()) return;
+    gameState = snap.val();
+    if(gameState.status === 'lobby') renderLobby(gameState);
+    else renderGame(gameState);
   });
 }
 
-// ═══════════════════════════════════════════════
-//  ROUND
-// ═══════════════════════════════════════════════
-function beginRound() {
-  submitted = {};
-  submittedOrder = [];
-  selectedCardIdx = null;
-  czarPhase = false;
+/* ──────────────────────────────────────────
+   LOBBY RENDER
+────────────────────────────────────────── */
+function renderLobby(state){
+  const players = Object.values(state.players||{});
+  document.getElementById('lobby-players').innerHTML = players
+    .sort((a,b)=>a.joined-b.joined)
+    .map(p=>`
+      <div class="lobby-player">
+        <span>${p.name}</span>
+        <span class="${p.name===myName ? 'you-badge' : 'host-badge'}">${p.name===myName ? 'você' : ''}</span>
+      </div>`).join('');
+  const btn = document.getElementById('btn-start-game');
+  btn.disabled = !(isHost && players.length >= 3);
+  document.getElementById('lobby-err').textContent = players.length < 3 ? `Faltam ${3-players.length} jogador(es)` : '';
+}
 
-  if (!blackDeck.length) blackDeck = shuffle(BLACK_CARDS);
-  const black = blackDeck.pop();
+/* ──────────────────────────────────────────
+   HOST: START GAME
+────────────────────────────────────────── */
+async function hostStartGame(){
+  if(!isHost) return;
+  const players = gameState.players;
+  const playerIds = Object.keys(players);
+  const wDeck = shuffle(WHITE_CARDS);
+  const bDeck = shuffle(BLACK_CARDS);
+  const hands = {};
+  let wi = 0;
+  playerIds.forEach(pid => {
+    hands[pid] = wDeck.slice(wi, wi+7);
+    wi += 7;
+  });
+  const remainingWhite = wDeck.slice(wi);
+  const czarId = playerIds[0];
+  await roomRef.update({
+    status: 'playing',
+    round: 1,
+    czarId,
+    blackCard: bDeck[0],
+    blackDeck: bDeck.slice(1),
+    whiteDeck: remainingWhite,
+    submitted: {},
+    hands,
+    phase: 'playing'
+  });
+}
 
-  const czar = players[czarIdx % players.length];
+/* ──────────────────────────────────────────
+   GAME RENDER
+────────────────────────────────────────── */
+function renderGame(state){
+  if(document.getElementById('s-lobby').classList.contains('on')) show('s-game');
+
+  const players = state.players || {};
+  const playerIds = Object.keys(players);
+  const czar = players[state.czarId] || {};
+  const submitted = state.submitted || {};
+  const myHand = (state.hands && state.hands[myId]) || [];
+  const isCzar = state.czarId === myId;
+  const nonCzarIds = playerIds.filter(pid => pid !== state.czarId);
+  const allSubmitted = nonCzarIds.every(pid => submitted[pid]);
 
   // topbar
-  document.getElementById('round-tag').textContent = `RODADA ${round}`;
-  document.getElementById('czar-tag').textContent = `CZAR: ${czar.name.toUpperCase()}`;
+  document.getElementById('t-round').textContent = `RODADA ${state.round||1}`;
+  document.getElementById('t-czar').textContent  = `CZAR: ${czar.name||'?'}`;
+
+  // scores
+  document.getElementById('scores-row').innerHTML = playerIds
+    .sort((a,b)=>(players[b].score||0)-(players[a].score||0))
+    .map(pid=>{
+      const p = players[pid];
+      const cls = pid===myId ? 'me' : pid===state.czarId ? 'czar' : '';
+      return `<div class="score-chip ${cls}">${p.name}<span class="n">${p.score||0}</span></div>`;
+    }).join('');
 
   // black card
-  const formatted = black.replace(/_{2,}/g, '<span class="blank-slot">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
-  document.getElementById('black-card-text').innerHTML = formatted;
+  document.getElementById('bcard-text').innerHTML = fmtBlack(state.blackCard||'…');
 
-  // show playing panel, hide czar panel
-  document.getElementById('panel-playing').style.display = 'flex';
-  document.getElementById('panel-czar').classList.remove('active');
-
-  // first non-czar player
-  currentPlayerIdx = (czarIdx + 1) % players.length;
-  renderScores();
-  renderPhase();
-  renderPlayerNav();
-  renderHand();
-}
-
-function renderScores() {
-  const czar = players[czarIdx % players.length];
-  document.getElementById('scores-strip').innerHTML = players.map(p =>
-    `<div class="score-pill ${p.name === czar.name ? 'is-czar' : ''}">
-      ${p.name} <span class="pts">${p.score}</span>
-    </div>`
-  ).join('');
-}
-
-function renderPhase() {
-  const czar = players[czarIdx % players.length];
-  const current = players[currentPlayerIdx % players.length];
-  const nonCzar = players.filter((_, i) => i !== czarIdx % players.length);
-  const done = Object.keys(submitted).length;
-
-  document.getElementById('phase-name').textContent = czarPhase ? 'CZAR DECIDE' : 'JOGADORES';
-  document.getElementById('phase-desc').textContent = czarPhase
-    ? `${czar.name}, escolha a carta mais engraçada no painel ao lado.`
-    : `Vez de ${current.name} jogar. (${done}/${nonCzar.length} cartas enviadas)`;
-}
-
-function renderPlayerNav() {
-  const czar = players[czarIdx % players.length];
-  const current = players[currentPlayerIdx % players.length];
-  document.getElementById('player-nav').innerHTML = players.map(p => {
-    let cls = '';
-    if (p.name === czar.name) cls = 'is-czar';
-    else if (submitted[p.name]) cls = 'done';
-    else if (!czarPhase && p.name === current.name) cls = 'active';
-    return `<div class="player-nav-btn ${cls}">${p.name}${p.name === czar.name ? ' ★' : (submitted[p.name] ? ' ✓' : '')}</div>`;
+  // player status chips
+  document.getElementById('players-status').innerHTML = playerIds.map(pid=>{
+    const p = players[pid];
+    let cls = pid===myId ? 'me' : '';
+    if(pid === state.czarId) cls += ' czar';
+    else if(submitted[pid]) cls += ' done';
+    return `<div class="ps-chip ${cls}">${p.name}${pid===state.czarId?' ★':submitted[pid]?' ✓':''}</div>`;
   }).join('');
-}
 
-function renderHand() {
-  const current = players[currentPlayerIdx % players.length];
-  const hand = hands[current.name] || [];
-  const alreadyDone = !!submitted[current.name];
+  // phase
+  const rp = document.getElementById('right-panel');
 
-  document.getElementById('hand-label').textContent =
-    alreadyDone
-      ? `${current.name} — carta já enviada`
-      : `mão de ${current.name} — selecione uma carta`;
+  if(state.phase === 'playing'){
+    document.getElementById('phase-h').textContent = isCzar ? 'AGUARDANDO' : 'SUA VEZ';
+    document.getElementById('phase-p').textContent = isCzar
+      ? `Você é o czar. Aguarde os outros jogarem suas cartas.`
+      : submitted[myId]
+        ? `Sua carta foi enviada! Aguardando os demais...`
+        : `Escolha uma carta branca da sua mão.`;
 
-  selectedCardIdx = null;
-  document.getElementById('btn-submit').disabled = true;
-  document.getElementById('submit-status').textContent = alreadyDone ? `${current.name} já jogou esta rodada.` : '';
+    if(isCzar){
+      rp.innerHTML = `<div class="waiting-box"><div class="spin"></div><p>aguardando os jogadores...</p><p style="margin-top:8px">${Object.keys(submitted).length}/${nonCzarIds.length} cartas enviadas</p></div>`;
+    } else {
+      const alreadyDone = !!submitted[myId];
+      rp.innerHTML = `
+        <div class="label">${alreadyDone ? 'carta enviada — aguardando os outros' : 'sua mão — escolha uma carta'}</div>
+        <div class="hand-grid" id="hand-grid">
+          ${myHand.map((c,i)=>`
+            <div class="wcard ${alreadyDone?'gone':''}" onclick="selectCard(${i},this)">
+              <div>${c}</div><div class="wcard-lbl">carta branca</div>
+            </div>`).join('')}
+        </div>
+        <div class="action-row">
+          <button class="btn btn-w" id="btn-play" onclick="playCard()" disabled ${alreadyDone?'style="display:none"':''}>Jogar Carta</button>
+          <span class="status-txt">${alreadyDone ? 'carta enviada! aguardando...' : 'selecione uma carta'}</span>
+        </div>`;
+    }
 
-  document.getElementById('hand-grid').innerHTML = hand.map((card, i) =>
-    `<div class="white-card ${alreadyDone ? 'used' : ''}" onclick="selectCard(${i}, this)">
-      <div>${card}</div>
-      <div class="white-card-label">carta branca</div>
-    </div>`
-  ).join('');
-}
-
-function selectCard(idx, el) {
-  const current = players[currentPlayerIdx % players.length];
-  if (submitted[current.name]) return;
-  document.querySelectorAll('.white-card').forEach(c => c.classList.remove('selected'));
-  el.classList.add('selected');
-  selectedCardIdx = idx;
-  document.getElementById('btn-submit').disabled = false;
-}
-
-function submitCard() {
-  const current = players[currentPlayerIdx % players.length];
-  if (selectedCardIdx === null || submitted[current.name]) return;
-
-  const card = hands[current.name][selectedCardIdx];
-  submitted[current.name] = card;
-  submittedOrder.push({ player: current.name, card });
-  hands[current.name].splice(selectedCardIdx, 1);
-
-  // deal replacement
-  if (!whiteDeck.length) whiteDeck = shuffle(WHITE_CARDS);
-  hands[current.name].push(whiteDeck.pop());
-
-  const nonCzar = players.filter((_, i) => i !== czarIdx % players.length);
-
-  if (Object.keys(submitted).length >= nonCzar.length) {
-    showCzarPhase();
-    return;
+    // check if all submitted → host triggers czar phase
+    if(allSubmitted && isHost && state.phase==='playing'){
+      roomRef.update({ phase: 'czar' });
+    }
   }
 
-  // advance to next non-czar who hasn't submitted
-  let tries = 0;
-  do {
-    currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
-    tries++;
-  } while (
-    (currentPlayerIdx === czarIdx % players.length || submitted[players[currentPlayerIdx % players.length].name])
-    && tries < players.length * 2
-  );
+  if(state.phase === 'czar'){
+    document.getElementById('phase-h').textContent = isCzar ? 'ESCOLHA A MELHOR' : 'CZAR DECIDE';
+    document.getElementById('phase-p').textContent = isCzar
+      ? `Leia as cartas e escolha sua favorita, ${czar.name}!`
+      : `${czar.name} está escolhendo a carta vencedora...`;
 
-  renderPhase();
-  renderPlayerNav();
-  renderHand();
+    const submittedArr = shuffle(Object.entries(submitted));
+
+    if(isCzar){
+      rp.innerHTML = `
+        <div class="label">cartas jogadas — clique na vencedora</div>
+        <div class="czar-grid">
+          ${submittedArr.map(([pid,card],i)=>`
+            <div class="ccard" onclick="czarPick('${pid}','${card.replace(/'/g,"\\'")}',this)">
+              <div>${card}</div><div class="ccard-num">carta ${i+1}</div>
+            </div>`).join('')}
+        </div>`;
+    } else {
+      rp.innerHTML = `<div class="waiting-box"><div class="spin"></div><p>${czar.name} está escolhendo...</p></div>`;
+    }
+  }
+
+  // winner toast
+  if(state.winner){
+    const winner = players[state.winner];
+    document.getElementById('toast-name').textContent = (winner?.name||'?').toUpperCase();
+    document.getElementById('toast-wcard').textContent = state.winnerCard||'';
+    document.getElementById('toast-scores').innerHTML = playerIds
+      .sort((a,b)=>(players[b].score||0)-(players[a].score||0))
+      .map(pid=>`<div class="toast-score-row"><span>${players[pid].name}</span><span class="toast-score-pts">${players[pid].score||0} pts</span></div>`)
+      .join('');
+    document.getElementById('btn-next').style.display  = isHost ? 'inline-block' : 'none';
+    document.getElementById('toast-wait').style.display = isHost ? 'none' : 'block';
+    document.getElementById('toast').classList.add('on');
+  } else {
+    document.getElementById('toast').classList.remove('on');
+  }
 }
 
-function showCzarPhase() {
-  czarPhase = true;
-  document.getElementById('panel-playing').style.display = 'none';
-  document.getElementById('panel-czar').classList.add('active');
+/* ──────────────────────────────────────────
+   PLAYER: SELECT + PLAY CARD
+────────────────────────────────────────── */
+let selectedIdx = null;
 
-  const shuffled = shuffle(submittedOrder);
-  document.getElementById('anon-grid').innerHTML = shuffled.map((entry, i) =>
-    `<div class="anon-card" onclick="pickWinner('${entry.player.replace(/'/g,"\\'")}', '${entry.card.replace(/'/g,"\\'").replace(/"/g,'&quot;')}', this)">
-      <div>${entry.card}</div>
-      <div class="anon-num">carta ${i + 1}</div>
-    </div>`
-  ).join('');
-
-  renderPhase();
-  renderPlayerNav();
-  renderScores();
+function selectCard(idx, el){
+  document.querySelectorAll('.wcard').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  selectedIdx = idx;
+  const btn = document.getElementById('btn-play');
+  if(btn) btn.disabled = false;
 }
 
-function pickWinner(winnerName, winningCard, el) {
-  document.querySelectorAll('.anon-card').forEach(c => c.classList.remove('chosen'));
-  el.classList.add('chosen');
+async function playCard(){
+  if(selectedIdx === null) return;
+  const myHand = (gameState.hands && gameState.hands[myId]) || [];
+  const card = myHand[selectedIdx];
+  if(!card) return;
 
-  const winner = players.find(p => p.name === winnerName);
-  if (winner) winner.score++;
+  // remove from hand, draw new card
+  const newHand = [...myHand];
+  newHand.splice(selectedIdx, 1);
+  let wDeck = gameState.whiteDeck || [];
+  if(!wDeck.length) wDeck = shuffle(WHITE_CARDS);
+  newHand.push(wDeck[0]);
+  const newDeck = wDeck.slice(1);
 
-  renderScores();
-
-  // show toast
-  document.getElementById('toast-title').textContent = winnerName.toUpperCase();
-  document.getElementById('toast-sub').textContent = 'ganhou esta rodada!';
-  document.getElementById('toast-card').textContent = winningCard;
-  document.getElementById('winner-toast').classList.add('active');
+  await roomRef.update({
+    [`submitted/${myId}`]: card,
+    [`hands/${myId}`]: newHand,
+    whiteDeck: newDeck
+  });
+  selectedIdx = null;
 }
 
-function nextRound() {
-  document.getElementById('winner-toast').classList.remove('active');
-  czarIdx++;
-  round++;
-  beginRound();
-  dealAll();
+/* ──────────────────────────────────────────
+   CZAR: PICK WINNER
+────────────────────────────────────────── */
+async function czarPick(winnerId, winnerCard, el){
+  document.querySelectorAll('.ccard').forEach(c=>c.classList.remove('win'));
+  el.classList.add('win');
+  const players = gameState.players;
+  const newScore = (players[winnerId].score||0)+1;
+  await roomRef.update({
+    [`players/${winnerId}/score`]: newScore,
+    winner: winnerId,
+    winnerCard
+  });
+}
+
+/* ──────────────────────────────────────────
+   HOST: NEXT ROUND
+────────────────────────────────────────── */
+async function hostNextRound(){
+  if(!isHost) return;
+  const state = gameState;
+  const players = state.players;
+  const playerIds = Object.keys(players);
+  const oldCzarIdx = playerIds.indexOf(state.czarId);
+  const newCzarId  = playerIds[(oldCzarIdx+1) % playerIds.length];
+  let bDeck = state.blackDeck || [];
+  if(!bDeck.length) bDeck = shuffle(BLACK_CARDS);
+  const newBlack = bDeck[0];
+  await roomRef.update({
+    round: (state.round||1)+1,
+    czarId: newCzarId,
+    blackCard: newBlack,
+    blackDeck: bDeck.slice(1),
+    submitted: {},
+    phase: 'playing',
+    winner: null,
+    winnerCard: null
+  });
 }
 </script>
 </body>
